@@ -55,19 +55,22 @@ function bIlustracao(sc) {
   return { root: b.kb, upd: function (te, p) { kenBurns(b.inner, sc, p); } };
 }
 
+/* REGRA (29/11/2026): NENHUMA CENA ESCURA. O player nunca multiplica o brilho de uma imagem por menos que LUZ_MIN,
+   e nenhuma camada por cima (vinheta, sombra) passa de 45% de preto. A imagem aparece como foi gerada. */
+var LUZ_MIN = .75;
 function bReuso(sc) {
   var b = imgBox(sc), h = hash(sc.id), ef = sc.visual.efeito || 'zoom_detalhe';
   var ox = 30 + (h % 40), oy = 30 + ((h >> 4) % 40);
   var root = b.kb;
   if (ef === 'escurecer') {
-    var dark = el('div'); dark.style.cssText = 'position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,.2) 20%,rgba(0,0,0,.92) 100%);pointer-events:none';
+    var dark = el('div'); dark.style.cssText = 'position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(0,0,0,.35) 100%);pointer-events:none';
     root.appendChild(dark);
   }
   return { root: root, upd: function (te, p) {
     var i = b.inner;
     if (ef === 'zoom_detalhe') { i.style.transformOrigin = (45 + h % 11) + '% ' + (45 + (h >> 4) % 11) + '%'; i.style.transform = 'scale(' + (1.10 + .08 * p) + ')'; }
     else if (ef === 'pan') { i.style.transform = 'translateX(' + ((h & 1 ? 1 : -1) * 5 * (p - .5)) + '%) scale(1.15)'; }
-    else { i.style.filter = 'brightness(.42) saturate(.7)'; i.style.transform = 'scale(' + (1 + .05 * p) + ')'; }
+    else { /* 'escurecer' virou foco suave: NUNCA reduzir o brilho da imagem (regra: nenhuma cena escura) */ i.style.filter = 'saturate(.85)'; i.style.transformOrigin = (40 + h % 21) + '% ' + (40 + (h >> 4) % 21) + '%'; i.style.transform = 'scale(' + (1.04 + .07 * p) + ')'; }
   } };
 }
 
@@ -213,7 +216,7 @@ function bPapel(sc) {
 
 function bPalavra(sc) {
   var d = sc.visual.dados || {}, b = imgBox(sc);
-  b.inner.style.filter = 'brightness(.38) blur(7px)';
+  b.inner.style.filter = 'brightness(' + LUZ_MIN + ') blur(6px)';   // fundo atrás da palavra: piso de brilho, nunca preto
   var w = el('div', 'wd'); w.style.cssText = 'position:absolute;inset:0';
   var t = el('div', 'w gold', esc(d.texto)); w.appendChild(t); b.kb.appendChild(w);
   return { root: b.kb, upd: function (te, p) {
